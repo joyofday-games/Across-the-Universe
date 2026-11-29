@@ -48,6 +48,16 @@ class PlatformSDK {
 
   // Показ рекламы за вознаграждение (Rewarded Video)
   async showRewardedAd({ onOpen, onRewarded, onClose }) {
+    // Если Пикабу SDK загрузился позже старта игры — инициализируем его прямо перед показом
+    if (this.platform === 'TEST' && typeof window.PkbSDK !== 'undefined') {
+      try {
+        this.pkbSdk = await window.PkbSDK.init();
+        this.platform = 'PIKABU';
+      } catch (e) {
+        console.warn('Ошибка отложенной инициализации Пикабу SDK:', e);
+      }
+    }
+
     // Вариант А: Яндекс Игры
     if (this.platform === 'YANDEX' && this.ysdk) {
       this.ysdk.adv.showRewardedVideo({
@@ -66,6 +76,7 @@ class PlatformSDK {
       try {
         const canShow = await this.pkbSdk.ads.rewarded.canShow();
         if (!canShow) {
+          console.log('[SDK] Пикабу SDK активен, но canShow() вернул false');
           if (onClose) onClose();
           return;
         }
