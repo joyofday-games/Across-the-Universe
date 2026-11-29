@@ -116,17 +116,12 @@
     </div>
   </div>
 
-    <!-- Подключение SDK площадок: Яндекс Игры, Пикабу Игры и ВКонтакте (VK Bridge) -->
-  <script src="/sdk.js"></script>
+   <!-- Подключение SDK площадок: Пикабу Игры и ВКонтакте (VK Bridge) -->
   <script src="https://pikabu.ru"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script>
-    if (window.vkBridge) {
-      window.vkBridge.send('VKWebAppInit').catch(function() {});
-    }
-  </script>
-  <script type="module" src="js/main.js?v=14"></script>
+  <script src="https://jsdelivr.net" onload="window.vkBridge && window.vkBridge.send('VKWebAppInit')"></script>
+  <script type="module" src="js/main.js?v=15"></script>
 </body>
+
 
 
 </html>
