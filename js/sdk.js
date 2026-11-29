@@ -47,7 +47,7 @@ class PlatformSDK {
   }
 
   // Показ рекламы за вознаграждение (Rewarded Video)
-  async showRewardedAd({ onOpen, onRewarded, onClose }) {
+  async showRewardedAd({ onOpen, onRewarded, onClose, onError }) {
     // Если Пикабу SDK загрузился позже старта игры — инициализируем его прямо перед показом
     if (this.platform === 'TEST' && typeof window.PkbSDK !== 'undefined') {
       try {
@@ -93,12 +93,11 @@ class PlatformSDK {
       return;
     }
 
-    // Вариант В: Локальная имитация рекламы (2 секунды) для проверки
-    if (onOpen) onOpen();
-    setTimeout(() => {
-      if (onRewarded) onRewarded();
-      if (onClose) onClose();
-    }, 2000);
+    // Если рекламный SDK площадки не загружен или ролик недоступен — награду не выдаём
+    console.log('[SDK] Рекламный ролик сейчас недоступен');
+    if (onError) onError();
+    if (onClose) onClose();
+
   }
 }
 

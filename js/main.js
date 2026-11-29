@@ -333,11 +333,13 @@ if (marketBtn) {
         watchAdBtn.textContent = '⏳ Идёт показ рекламы...';
         const wasSfxOn = audioManager.sfxEnabled;
 
+        let rewarded = false;
         platformSDK.showRewardedAd({
           onOpen: () => {
             audioManager.sfxEnabled = false;
           },
           onRewarded: () => {
+            rewarded = true;
             audioManager.sfxEnabled = wasSfxOn;
             addGoldNugget(50);
             if (wasSfxOn) audioManager.playUpgrade();
@@ -345,9 +347,12 @@ if (marketBtn) {
           onClose: () => {
             audioManager.sfxEnabled = wasSfxOn;
             watchAdBtn.disabled = false;
-            watchAdBtn.textContent = '📺 Получить ещё +50 🟡';
+            watchAdBtn.textContent = rewarded
+              ? '📺 Получить ещё +50 🟡'
+              : '❌ Реклама сейчас недоступна';
           }
         });
+
       });
     }
 
