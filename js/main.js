@@ -26,7 +26,8 @@ import { UPGRADES_CATALOG, HangarManager } from './ships.js';
 
 import { SOUND_TEST_LIST, AudioManager } from './audio.js?v=7';
 
-import { platformSDK } from './sdk.js';
+import { platformSDK } from './sdk.js?v=10';
+
 
 
 
