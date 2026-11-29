@@ -65,7 +65,10 @@ class PlatformSDK {
           onOpen: () => { if (onOpen) onOpen(); },
           onRewarded: () => { if (onRewarded) onRewarded(); },
           onClose: () => { if (onClose) onClose(); },
-          onError: () => { if (onClose) onClose(); }
+          onError: (e) => {
+            if (onError) onError(e);
+            if (onClose) onClose();
+          }
         }
       });
       return;
@@ -76,7 +79,7 @@ class PlatformSDK {
       try {
         const canShow = await this.pkbSdk.ads.rewarded.canShow();
         if (!canShow) {
-          console.log('[SDK] Пикабу SDK активен, но canShow() вернул false');
+          if (onError) onError('NOT_AVAILABLE');
           if (onClose) onClose();
           return;
         }
@@ -87,17 +90,17 @@ class PlatformSDK {
         }
       } catch (e) {
         console.warn('Ошибка показа рекламы Пикабу:', e);
+        if (onError) onError(e);
       } finally {
         if (onClose) onClose();
       }
       return;
     }
 
-    // Если рекламный SDK площадки не загружен или ролик недоступен — награду не выдаём
+    // Вариант В: Если рекламный SDK площадки недоступен — награду не выдаём
     console.log('[SDK] Рекламный ролик сейчас недоступен');
-    if (onError) onError();
+    if (onError) onError('NO_SDK');
     if (onClose) onClose();
-
   }
 }
 

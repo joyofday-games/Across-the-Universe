@@ -321,9 +321,9 @@ if (marketBtn) {
     requestMobileFullscreen();
     openInfoModal('Черный рынок', '', false);
 
-       modalText.innerHTML =
-      '<p style="margin-bottom: 16px;">Посмотри короткий рекламный ролик и получи <b>+50 золотых самородков</b> на счёт!</p>' +
-      '<button id="watch-ad-gold-btn" class="btn-primary" style="width: 100%;">📺 Получить +50 🟡</button>';
+    modalText.innerHTML =
+      '<p style="margin-bottom: 16px;">Посмотри короткий рекламный ролик и получи <b>+25 золотых самородков</b> на счёт!</p>' +
+      '<button id="watch-ad-gold-btn" class="btn-primary" style="width: 100%;">📺 Получить +25 🟡</button>';
 
     const watchAdBtn = document.getElementById('watch-ad-gold-btn');
     if (watchAdBtn) {
@@ -332,8 +332,8 @@ if (marketBtn) {
         watchAdBtn.disabled = true;
         watchAdBtn.textContent = '⏳ Идёт показ рекламы...';
         const wasSfxOn = audioManager.sfxEnabled;
-
         let rewarded = false;
+
         platformSDK.showRewardedAd({
           onOpen: () => {
             audioManager.sfxEnabled = false;
@@ -341,23 +341,22 @@ if (marketBtn) {
           onRewarded: () => {
             rewarded = true;
             audioManager.sfxEnabled = wasSfxOn;
-            addGoldNugget(50);
+            addGoldNugget(25);
             if (wasSfxOn) audioManager.playUpgrade();
           },
           onClose: () => {
             audioManager.sfxEnabled = wasSfxOn;
             watchAdBtn.disabled = false;
             watchAdBtn.textContent = rewarded
-              ? '📺 Получить ещё +50 🟡'
+              ? '📺 Получить ещё +25 🟡'
               : '❌ Реклама сейчас недоступна';
           }
         });
-
       });
     }
-
   });
 }
+
 
 
 if (modalCloseBtn) {
