@@ -1,0 +1,513 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #000000;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  touch-action: none;
+}
+
+#game-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Игровой интерфейс поверх холста (не перехватывает касания пальцем) */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud.hidden {
+  display: none;
+}
+
+/* Левый верхний угол: иконка и счётчик золотых самородков */
+.gold-counter {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 15;
+}
+
+.nugget-icon {
+  width: clamp(24px, 3.5vw, 32px);
+  height: clamp(22px, 3.2vw, 30px);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.85));
+}
+
+.gold-value {
+  display: inline-block;
+  color: #ffd700;
+  font-size: clamp(1.3rem, 3.8vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 0 12px rgba(255, 215, 0, 0.85),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* Правый нижний угол: счётчик расстояния в парсеках */
+.distance-value {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(18px, env(safe-area-inset-right));
+  color: #ffd700;
+  font-size: clamp(1.2rem, 3.8vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 0 10px rgba(255, 215, 0, 0.8),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* Правый верхний угол: топливо и броня */
+.bottom-right-stats {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 24px);
+}
+
+.fuel-value {
+  color: #ffaa00;
+  font-size: clamp(1.15rem, 3.6vw, 2.3rem);
+  font-weight: 800;
+  text-shadow:
+    0 0 10px rgba(255, 170, 0, 0.75),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+  transition: color 0.2s ease;
+}
+
+.fuel-value.low {
+  color: #ff3b3b;
+  text-shadow:
+    0 0 12px rgba(255, 59, 59, 0.9),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.health-value {
+  color: #00ff88;
+  font-size: clamp(1.15rem, 3.6vw, 2.3rem);
+  font-weight: 800;
+  text-shadow:
+    0 0 10px rgba(0, 255, 136, 0.7),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+  transition: color 0.2s ease;
+}
+
+.health-value.low {
+  color: #ff3b3b;
+  text-shadow:
+    0 0 12px rgba(255, 59, 59, 0.9),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.85) 100%);
+  transition: opacity 0.3s ease;
+}
+
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.game-title {
+  color: #ffffff;
+  font-size: clamp(1.6rem, 6vw, 4.2rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: center;
+  margin-bottom: clamp(16px, 3.5vh, 32px);
+  text-shadow: 
+    0 0 15px rgba(0, 210, 255, 0.9),
+    0 0 35px rgba(0, 120, 255, 0.7);
+}
+
+.gameover-title {
+  color: #ff4d4d;
+  font-size: clamp(1.5rem, 5.5vw, 3.6rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+  margin-bottom: 12px;
+  text-shadow: 0 0 20px rgba(255, 50, 50, 0.85);
+}
+
+.final-score-text {
+  color: #ffd700;
+  font-size: clamp(1.05rem, 3.2vw, 1.7rem);
+  font-weight: 700;
+  margin-bottom: 22px;
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+}
+
+/* Меню строго в один вертикальный столбик с чётким интервалом между кнопками */
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  width: 100%;
+  max-width: 260px;
+}
+
+.menu-buttons button {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.btn-primary {
+  padding: clamp(11px, 1.8vh, 14px) 24px;
+  font-size: clamp(0.95rem, 2.8vw, 1.3rem);
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0088ff 0%, #00d4ff 100%);
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: 50px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0 20px rgba(0, 180, 255, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 30px rgba(0, 210, 255, 0.9);
+}
+
+.btn-primary:active {
+  transform: scale(0.96);
+}
+
+/* Второстепенные кнопки меню (Легенда, Ангар, Черный рынок) */
+.btn-secondary {
+  padding: clamp(10px, 1.6vh, 13px) 20px;
+  font-size: clamp(0.85rem, 2.4vw, 1.1rem);
+  font-weight: 700;
+  color: #d8f0ff;
+  background: rgba(10, 25, 48, 0.78);
+  border: 1.5px solid rgba(0, 200, 255, 0.5);
+  border-radius: 50px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 12px rgba(0, 140, 255, 0.25);
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.btn-secondary:hover {
+  transform: scale(1.03);
+  border-color: #00d4ff;
+  background: rgba(0, 110, 200, 0.45);
+}
+
+.btn-secondary:active {
+  transform: scale(0.96);
+}
+
+/* Модальное окно-заглушка для разделов в разработке */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 26px 22px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #0b192c 0%, #050b14 100%);
+  border: 2px solid rgba(0, 210, 255, 0.6);
+  box-shadow: 0 0 30px rgba(0, 180, 255, 0.45);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.modal-title {
+  color: #ffd700;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.modal-text {
+  color: #e0f2fe;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+/* Окно Ангара и карточки звездолётов */
+.hangar-card {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #0b192c 0%, #050b14 100%);
+  border: 2px solid rgba(0, 210, 255, 0.6);
+  box-shadow: 0 0 30px rgba(0, 180, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.hangar-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hangar-balance {
+  color: #ffd700;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.hangar-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+}
+
+.ship-item {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(15, 35, 65, 0.75);
+  border: 1.5px solid rgba(0, 200, 255, 0.35);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.ship-item.selected {
+  border-color: #00ff88;
+  box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+}
+
+.ship-name {
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.ship-stats {
+  color: #7dd3fc;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ship-desc {
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.ship-action-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 25px;
+  border: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+
+.ship-action-btn.buy {
+  background: linear-gradient(135deg, #f59e0b 0%, #ffd700 100%);
+  color: #000000;
+}
+
+.ship-action-btn.buy:disabled {
+  background: #334155;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.ship-action-btn.select {
+  background: linear-gradient(135deg, #0088ff 0%, #00d4ff 100%);
+  color: #ffffff;
+}
+
+.ship-action-btn.equipped {
+  background: rgba(0, 255, 136, 0.2);
+  border: 1px solid #00ff88;
+  color: #00ff88;
+  cursor: default;
+}
+/* Подвал Ангара с кнопками сброса и возврата */
+.hangar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.btn-danger-outline {
+  padding: 12px 18px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ff6b6b;
+  background: rgba(255, 50, 50, 0.12);
+  border: 1.5px solid rgba(255, 80, 80, 0.65);
+  border-radius: 50px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-danger-outline:hover {
+  background: rgba(255, 50, 50, 0.25);
+  transform: scale(1.03);
+}
+
+.btn-danger-outline:active {
+  transform: scale(0.96);
+}
+
+/* Экран финальной победы */
+.victory-title {
+  color: #ffd700;
+  font-size: clamp(1.9rem, 6.5vw, 4rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+  margin-bottom: 12px;
+  text-shadow:
+    0 0 18px rgba(255, 215, 0, 0.9),
+    0 0 38px rgba(255, 140, 0, 0.7);
+}
+
+.victory-subtitle {
+  color: #00f5d4;
+  font-size: clamp(1.05rem, 3.2vw, 1.5rem);
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 14px;
+}
+/* Счётчик золотых самородков в левом верхнем углу (на одной линии с парсеками) */
+.top-left-gold {
+  position: absolute;
+  top: 20px;
+  left: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffd700;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 0 10px rgba(255, 215, 0, 0.8),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.top-left-gold .gold-icon {
+  font-size: 0.85em;
+}
+/* Расположение текста на победном экране ниже, чтобы сверху было видно летящий корабль */
+.victory-overlay {
+  justify-content: flex-end;
+  padding-bottom: clamp(48px, 12vh, 110px);
+  background: radial-gradient(circle at center, rgba(0, 10, 25, 0.25) 0%, rgba(0, 0, 0, 0.65) 100%);
+}
+/* Оформление заставки «Легенда» с портретом седого командора */
+.commander-card {
+  max-width: 440px;
+}
+
+.commander-portrait {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px 0;
+  filter: drop-shadow(0 0 16px rgba(0, 212, 255, 0.45));
+}
+
+.commander-portrait.hidden {
+  display: none;
+}
+/* Ряд кнопок управления звуком и музыкой в главном меню */
+.audio-toggles {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-audio {
+  flex: 1;
+  padding: 10px 8px;
+  font-size: clamp(0.78rem, 2.2vw, 0.95rem);
+  text-align: center;
+}
+
+.btn-audio.muted {
+  opacity: 0.5;
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #94a3b8;
+  box-shadow: none;
+}
