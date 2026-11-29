@@ -238,18 +238,20 @@ export class AudioManager {
   playCrash() { this.playByKey('crash'); }
 
 
-    playVictory(ignoreMute = false) {
+  playVictory(ignoreMute = false) {
     const base = GAME_SOUNDS.victory;
     const notes = new Array(523, 659, 784, 1046);
     notes.forEach((freq, idx) => {
       setTimeout(() => {
         const noteParams = base.slice();
-        noteParams = freq;
-        if (idx === 3) noteParams = 0.55;
+        noteParams[2] = freq;
+        if (idx === 3) noteParams[5] = 0.55;
         this.playZzfx(noteParams, ignoreMute);
       }, idx * 130);
     });
   }
+ 
+
 
   toggleMusic() {
     this.unlock();

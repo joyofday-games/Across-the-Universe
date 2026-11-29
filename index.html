@@ -1,14 +1,10 @@
 <!DOCTYPE html>
 <html lang="ru">
-  <!-- SDK площадок (Яндекс Игры и Пикабу Игры) -->
-  <script src="/sdk.js" onerror="this.remove()"></script>
-  <script src="https://pikabu.ru" onerror="this.remove()"></script>
-</head>
-
+<head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Сквозь вселенную</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <div id="game-container">
@@ -16,20 +12,23 @@
 
     <!-- Игровой интерфейс (HUD) -->
     <div id="hud" class="hud hidden">
-      <div class="top-left-gold">
-        <span class="gold-icon">🟡</span>
-        <span id="gold-display">0</span>
+      <div class="gold-counter">
+        <svg class="nugget-icon" viewBox="0 0 36 32" xmlns="http://w3.org">
+          <polygon points="8,4 22,2 33,10 31,24 19,30 6,26 2,14" fill="#d4af37" stroke="#fff08a" stroke-width="2"/>
+          <polygon points="10,7 20,6 27,12 20,18 11,15" fill="#ffe66d" opacity="0.65"/>
+        </svg>
+        <span id="gold-display" class="gold-value">0</span>
       </div>
 
       <div id="distance-display" class="distance-value">0 парсек</div>
 
       <div class="bottom-right-stats">
-        <div id="fuel-display" class="fuel-value">⛽ 20/100</div>
+        <div id="fuel-display" class="fuel-value">⛽ 20/50</div>
         <div id="health-display" class="health-value">🛡️ 100</div>
       </div>
     </div>
 
-    <!-- Стартовый экран-заставка -->
+    <!-- Главное меню -->
     <div id="start-screen" class="overlay">
       <h1 class="game-title">Сквозь вселенную</h1>
       <div class="menu-buttons">
@@ -37,90 +36,62 @@
         <button id="legend-btn" class="btn-secondary">Легенда</button>
         <button id="hangar-btn" class="btn-secondary">Ангар</button>
         <button id="market-btn" class="btn-secondary">Черный рынок</button>
-        <button id="toggle-music-btn" class="btn-secondary">🎵 Музыка: ВКЛ</button>
-        <button id="toggle-sfx-btn" class="btn-secondary">🔊 Звуки: ВКЛ</button>
-
-      
+        <div class="audio-toggles">
+          <button id="toggle-music-btn" class="btn-secondary btn-audio">🎵 Музыка: ВКЛ</button>
+          <button id="toggle-sfx-btn" class="btn-secondary btn-audio">🔊 Звуки: ВКЛ</button>
+        </div>
       </div>
     </div>
 
-    <!-- Информационное окно (Легенда / Черный рынок) -->
-    <div id="info-modal" class="overlay modal-backdrop hidden">
+    <!-- Информационное окно («Легенда» и «Черный рынок») -->
+    <div id="info-modal" class="modal-backdrop hidden">
       <div class="modal-card commander-card">
         <h2 id="modal-title" class="modal-title">Раздел</h2>
 
-        <!-- Портрет седого командора (показывается только в разделе «Легенда») -->
+        <!-- Портрет седого командора для раздела «Легенда» -->
         <div id="commander-portrait" class="commander-portrait hidden">
-          <svg viewBox="0 0 180 180" width="148" height="148" xmlns="http://w3.org">
-            <defs>
-              <radialGradient id="bgGlow" cx="50%" cy="45%" r="50%">
-                <stop offset="0%" stop-color="#1b3b6f"/>
-                <stop offset="100%" stop-color="#071120"/>
-              </radialGradient>
-              <linearGradient id="uniformGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#1e3a5f"/>
-                <stop offset="100%" stop-color="#0d1b2a"/>
-              </linearGradient>
-            </defs>
-
-            <circle cx="90" cy="90" r="84" fill="url(#bgGlow)" stroke="#00d4ff" stroke-width="3"/>
-            <path d="M 26 168 C 32 132, 58 122, 90 122 C 122 122, 148 132, 154 168 Z" fill="url(#uniformGrad)" stroke="#38bdf8" stroke-width="2"/>
-            <path d="M 68 122 L 90 144 L 112 122 L 104 114 L 90 128 L 76 114 Z" fill="#0f2942" stroke="#ffd700" stroke-width="1.5"/>
-            <rect x="30" y="132" width="26" height="9" rx="4" transform="rotate(-14 30 132)" fill="#ffd700"/>
-            <rect x="124" y="126" width="26" height="9" rx="4" transform="rotate(14 124 126)" fill="#ffd700"/>
-            <rect x="106" y="146" width="22" height="6" rx="1" fill="#ff4d6d"/>
-            <rect x="106" y="154" width="22" height="6" rx="1" fill="#00f5d4"/>
-            <rect x="78" y="102" width="24" height="22" rx="6" fill="#d4a373"/>
-            <path d="M 62 66 C 62 46, 118 46, 118 66 L 115 94 C 113 108, 102 115, 90 115 C 78 115, 67 108, 65 94 Z" fill="#e6b88a"/>
-            <path d="M 61 64 C 58 74, 60 85, 65 90 L 66 68 Z" fill="#cbd5e1"/>
-            <path d="M 119 64 C 122 74, 120 85, 115 90 L 114 68 Z" fill="#cbd5e1"/>
-            <path d="M 69 72 Q 78 68 85 73" stroke="#f1f5f9" stroke-width="4" stroke-linecap="round" fill="none"/>
-            <path d="M 95 73 Q 102 68 111 72" stroke="#f1f5f9" stroke-width="4" stroke-linecap="round" fill="none"/>
-            <circle cx="77" cy="79" r="3" fill="#1e293b"/>
-            <circle cx="103" cy="79" r="3" fill="#1e293b"/>
-            <path d="M 90 78 L 87 91 L 93 92" stroke="#b07d56" stroke-width="2" stroke-linecap="round" fill="none"/>
-            <path d="M 70 92 Q 73 97 71 102" stroke="#b07d56" stroke-width="1.3" fill="none"/>
-            <path d="M 110 92 Q 107 97 109 102" stroke="#b07d56" stroke-width="1.3" fill="none"/>
-            <path d="M 74 98 Q 90 92 106 98 Q 98 103 90 100 Q 82 103 74 98 Z" fill="#e2e8f0"/>
-            <path d="M 81 105 Q 90 103 99 105" stroke="#8d5b4c" stroke-width="2" stroke-linecap="round" fill="none"/>
-            <path d="M 48 54 C 54 32, 126 32, 132 54 L 120 64 L 60 64 Z" fill="#0f2942" stroke="#38bdf8" stroke-width="2"/>
-            <rect x="59" y="55" width="62" height="9" rx="2" fill="#091526" stroke="#ffd700" stroke-width="1.5"/>
-            <circle cx="90" cy="46" r="7" fill="#ffd700"/>
-            <circle cx="90" cy="46" r="3" fill="#0f2942"/>
-            <path d="M 58 63 Q 90 72 122 63 Q 116 69 90 69 Q 64 69 58 63 Z" fill="#020617"/>
+          <svg width="110" height="110" viewBox="0 0 120 120" xmlns="http://w3.org">
+            <circle cx="60" cy="60" r="56" fill="#071526" stroke="#00d4ff" stroke-width="3"/>
+            <path d="M22,108 C28,84 44,78 60,78 C76,78 92,84 98,108 Z" fill="#1e3a5f" stroke="#38bdf8" stroke-width="2"/>
+            <polygon points="48,78 60,96 72,78" fill="#0b192c"/>
+            <rect x="28" y="88" width="16" height="6" rx="2" fill="#ffd700"/>
+            <rect x="76" y="88" width="16" height="6" rx="2" fill="#ffd700"/>
+            <rect x="52" y="64" width="16" height="16" rx="4" fill="#d9a077"/>
+            <path d="M40,44 C40,26 80,26 80,44 C80,62 72,72 60,72 C48,72 40,62 40,44 Z" fill="#eab692"/>
+            <path d="M36,42 C34,26 46,18 60,18 C74,18 86,26 84,42 C82,32 72,28 60,28 C48,28 38,32 36,42 Z" fill="#cbd5e1"/>
+            <path d="M40,52 C40,68 48,76 60,76 C72,76 80,68 80,52 C76,62 68,64 60,64 C52,64 44,62 40,52 Z" fill="#e2e8f0"/>
+            <path d="M46,56 Q60,52 74,56 Q68,61 60,60 Q52,61 46,56 Z" fill="#f8fafc"/>
+            <line x1="45" y1="40" x2="55" y2="41" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="65" y1="41" x2="75" y2="40" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="50" cy="45" r="2.5" fill="#0f172a"/>
+            <circle cx="70" cy="45" r="2.5" fill="#0f172a"/>
+            <path d="M60,44 L58,52 L62,52" fill="none" stroke="#c68b63" stroke-width="2" stroke-linecap="round"/>
+            <path d="M32,26 Q60,12 88,26 L82,32 Q60,24 38,32 Z" fill="#0f294a" stroke="#38bdf8" stroke-width="1.5"/>
+            <circle cx="60" cy="21" r="4" fill="#ffd700"/>
           </svg>
         </div>
 
-        <p id="modal-text" class="modal-text">Скоро здесь появится новый контент.</p>
-        <button id="modal-close-btn" class="btn-primary modal-close">Назад</button>
+        <div id="modal-text" class="modal-text">Скоро здесь появится новый контент.</div>
+        <button id="modal-close-btn" class="btn-primary">Назад</button>
       </div>
     </div>
 
-    <!-- Окно Ангара (прокачка обвесов основного корабля) -->
-    <div id="hangar-modal" class="overlay modal-backdrop hidden">
-      <div class="modal-card hangar-card">
+    <!-- Ангар улучшений корабля -->
+    <div id="hangar-modal" class="modal-backdrop hidden">
+      <div class="hangar-card">
         <div class="hangar-header">
           <h2 class="modal-title">Ангар</h2>
           <div class="hangar-balance">🟡 <span id="hangar-gold-display">0</span></div>
         </div>
         <div id="hangar-list" class="hangar-list"></div>
         <div class="hangar-footer">
-          <button id="hangar-reset-btn" class="btn-danger-outline">Сбросить на 0 (тест)</button>
-          <button id="hangar-close-btn" class="btn-primary modal-close">В меню</button>
+          <button id="hangar-reset-btn" class="btn-danger-outline">Снаряжение базовое</button>
+          <button id="hangar-close-btn" class="btn-primary">В меню</button>
         </div>
       </div>
     </div>
 
-    <!-- Временное окно тестирования звуков -->
-    <div id="sound-lab-modal" class="overlay modal-backdrop hidden">
-      <div class="modal-card" style="max-width: 420px; max-height: 86vh; overflow-y: auto;">
-        <h2 class="modal-title">Тест звуков</h2>
-        <div id="sound-lab-list" style="width: 100%; display: flex; flex-direction: column; gap: 10px;"></div>
-        <button id="sound-lab-close-btn" class="btn-primary modal-close">Назад</button>
-      </div>
-    </div>
-
-    <!-- Экран проигрыша -->
+    <!-- Экран окончания игры -->
     <div id="gameover-screen" class="overlay hidden">
       <h2 id="gameover-title" class="gameover-title">Корабль уничтожен</h2>
       <p class="final-score-text">Космос исследован на <span id="final-distance">0 парсек</span></p>
@@ -130,16 +101,14 @@
       </div>
     </div>
 
-    <!-- Экран Финальной Победы -->
+    <!-- Экран победы над всеми 5 базами -->
     <div id="victory-screen" class="overlay victory-overlay hidden">
       <h2 class="victory-title">Вселенная покорена!</h2>
-    <p>Все базы врага уничтожены!</p>
-
-          <div style="color: #cbd5e1; font-size: 14px; margin-top: 8px; margin-bottom: 24px; line-height: 1.6; text-align: center; text-shadow: 0 2px 4px #000000;">
-      <div style="color: #7dd3fc; font-weight: 700;">Автор игры: Joyofday</div>
-      <div>Музыкальная тема от FoxSynergy - Grey Sector</div>
-    </div>
-
+      <p class="victory-subtitle">Все базы врага уничтожены!</p>
+      <div style="color: #cbd5e1; font-size: 14px; margin-top: 8px; margin-bottom: 24px; line-height: 1.6; text-align: center; text-shadow: 0 2px 4px #000000;">
+        <div style="color: #7dd3fc; font-weight: 700;">Автор игры: Joyofday</div>
+        <div>Музыкальная тема от FoxSynergy - Grey Sector</div>
+      </div>
       <div class="menu-buttons">
         <button id="victory-restart-btn" class="btn-primary">Новый полёт</button>
         <button id="victory-menu-btn" class="btn-secondary">В меню</button>
@@ -147,7 +116,9 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=2"></script>
-
+  <!-- Подключение SDK Яндекс Игр и Пикабу Игр -->
+  <script src="/sdk.js"></script>
+  <script src="https://pikabu.ru"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

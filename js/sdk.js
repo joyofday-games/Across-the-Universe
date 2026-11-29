@@ -8,6 +8,7 @@
 class PlatformSDK {
   constructor() {
     this.ysdk = null;
+    this.pkbSdk = null;
     this.platform = 'TEST';
     this.init();
   }
@@ -28,17 +29,26 @@ class PlatformSDK {
     }
 
     // 2. Проверяем, запущена ли игра внутри Пикабу Игр
-    if (typeof window.PikabuSDK !== 'undefined') {
-      this.platform = 'PIKABU';
-      return;
+    if (typeof window.PkbSDK !== 'undefined') {
+      try {
+        this.pkbSdk = await window.PkbSDK.init();
+        this.platform = 'PIKABU';
+        if (typeof this.pkbSdk.gameStarted === 'function') {
+          this.pkbSdk.gameStarted();
+        }
+        return;
+      } catch (e) {
+        console.warn('Ошибка инициализации Пикабу SDK:', e);
+      }
     }
 
-    // 3. Иначе работаем в локальном тестовом режиме (VS Code Live Server)
+    // 3. Иначе работаем в локальном тестовом режиме
     this.platform = 'TEST';
   }
 
   // Показ рекламы за вознаграждение (Rewarded Video)
-  showRewardedAd({ onOpen, onRewarded, onClose }) {
+  async showRewardedAd({ onOpen, onRewarded, onClose }) {
+    // Вариант А: Яндекс Игры
     if (this.platform === 'YANDEX' && this.ysdk) {
       this.ysdk.adv.showRewardedVideo({
         callbacks: {
@@ -51,7 +61,28 @@ class PlatformSDK {
       return;
     }
 
-    // Локальная имитация рекламы (2 секунды) для проверки на ПК и телефоне
+    // Вариант Б: Пикабу Игры
+    if (this.platform === 'PIKABU' && this.pkbSdk && this.pkbSdk.ads && this.pkbSdk.ads.rewarded) {
+      try {
+        const canShow = await this.pkbSdk.ads.rewarded.canShow();
+        if (!canShow) {
+          if (onClose) onClose();
+          return;
+        }
+        if (onOpen) onOpen();
+        const result = await this.pkbSdk.ads.rewarded.show();
+        if (result && result.reward) {
+          if (onRewarded) onRewarded();
+        }
+      } catch (e) {
+        console.warn('Ошибка показа рекламы Пикабу:', e);
+      } finally {
+        if (onClose) onClose();
+      }
+      return;
+    }
+
+    // Вариант В: Локальная имитация рекламы (2 секунды) для проверки
     if (onOpen) onOpen();
     setTimeout(() => {
       if (onRewarded) onRewarded();
