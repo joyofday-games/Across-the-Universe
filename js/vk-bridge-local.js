@@ -1,41 +1,40 @@
-// Компактный локальный клиент VK Bridge для протокола postMessage ВКонтакте
+// Локальный клиент VK Bridge для протокола postMessage ВКонтакте
 (function () {
   const callbacks = new Map();
   let lastAdCallback = null;
   let reqCounter = 1;
 
   window.addEventListener('message', function (event) {
-    const data = event.data;
-    if (!data || typeof data !== 'object') return;
+    const raw = event.data;
+    if (!raw || typeof raw !== 'object') return;
 
-    if (data.type === 'VKWebAppEvent' && data.data) {
-      const payload = data.data;
-      const reqId = payload.request_id;
+    // ВКонтакте присылает события либо напрямую (raw.type = 'VKWebApp...Result'),
+    // либо внутри обёртки raw.type = 'VKWebAppEvent'
+    const eventType = raw.type === 'VKWebAppEvent' && raw.data ? raw.data.type : raw.type;
+    const payload = raw.type === 'VKWebAppEvent' && raw.data ? (raw.data.data || raw.data) : raw.data;
 
-      // 1. Стандартный ответ с request_id
-      if (reqId && callbacks.has(reqId)) {
-        const handler = callbacks.get(reqId);
-        callbacks.delete(reqId);
-        if (lastAdCallback === handler) lastAdCallback = null;
+    if (!eventType || !eventType.startsWith('VKWebApp')) return;
 
-        if (payload.error_type || payload.error_data) {
-          handler.reject(payload);
-        } else {
-          handler.resolve(payload);
-        }
-        return;
-      }
+    const isFailed = eventType.endsWith('Failed') || (payload && (payload.error_type || payload.error_data));
+    const reqId = payload && payload.request_id;
 
-      // 2. Ответ на показ рекламы, если ВК прислал его без request_id
-      if (lastAdCallback && (data.handler === 'VKWebAppShowNativeAdsResult' || data.handler === 'VKWebAppShowNativeAdsFailed' || typeof payload.result !== 'undefined' || payload.error_type)) {
-        const handler = lastAdCallback;
-        lastAdCallback = null;
-        if (payload.error_type || payload.error_data || data.handler === 'VKWebAppShowNativeAdsFailed') {
-          handler.reject(payload);
-        } else {
-          handler.resolve(payload);
-        }
-      }
+    // 1. Ответ с точным request_id
+    if (reqId && callbacks.has(reqId)) {
+      const handler = callbacks.get(reqId);
+      callbacks.delete(reqId);
+      if (lastAdCallback === handler) lastAdCallback = null;
+
+      if (isFailed) handler.reject(payload || raw);
+      else handler.resolve(payload || { result: true });
+      return;
+    }
+
+    // 2. Ответ на рекламу (если ВК прислал его без request_id)
+    if (lastAdCallback && (eventType === 'VKWebAppShowNativeAdsResult' || eventType === 'VKWebAppShowNativeAdsFailed')) {
+      const handler = lastAdCallback;
+      lastAdCallback = null;
+      if (isFailed) handler.reject(payload || raw);
+      else handler.resolve(payload || { result: true });
     }
   });
 
