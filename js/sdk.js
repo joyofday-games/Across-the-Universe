@@ -1,14 +1,15 @@
 /**
  * ИГРА: «Сквозь вселенную»
  * МОДУЛЬ: js/sdk.js
- * НАЗНАЧЕНИЕ: Единый переходник (адаптер) для рекламы на Яндекс Играх, Пикабу Играх
- *   и локального тестирования в браузере.
+ * НАЗНАЧЕНИЕ: Единый переходник (адаптер) для рекламы на Яндекс Играх, Пикабу Играх,
+ *   ВКонтакте (VK Bridge) и локального тестирования в браузере.
  */
 
 class PlatformSDK {
   constructor() {
     this.ysdk = null;
     this.pkbSdk = null;
+    this.vkBridge = null;
     this.platform = 'TEST';
     this.init();
   }
@@ -42,20 +43,31 @@ class PlatformSDK {
       }
     }
 
-    // 3. Иначе работаем в локальном тестовом режиме
+    // 3. Проверяем, запущена ли игра внутри ВКонтакте (в адресе есть vk_app_id)
+    const isVkEnv = window.location.search.includes('vk_app_id') || window.location.hash.includes('vk_app_id');
+    if (isVkEnv && typeof window.vkBridge !== 'undefined') {
+      try {
+        this.vkBridge = window.vkBridge;
+        await this.vkBridge.send('VKWebAppInit');
+        this.platform = 'VK';
+        return;
+      } catch (e) {
+        console.warn('Ошибка инициализации VK Bridge:', e);
+      }
+    }
+
+    // 4. Иначе работаем в автономном режиме (прямой запуск по ссылке)
     this.platform = 'TEST';
   }
 
   // Показ рекламы за вознаграждение (Rewarded Video)
   async showRewardedAd({ onOpen, onRewarded, onClose, onError }) {
-    // Если Пикабу SDK загрузился позже старта игры — инициализируем его прямо перед показом
+    // Отложенная проверка Пикабу SDK
     if (this.platform === 'TEST' && typeof window.PkbSDK !== 'undefined') {
       try {
         this.pkbSdk = await window.PkbSDK.init();
         this.platform = 'PIKABU';
-      } catch (e) {
-        console.warn('Ошибка отложенной инициализации Пикабу SDK:', e);
-      }
+      } catch (e) {}
     }
 
     // Вариант А: Яндекс Игры
@@ -89,7 +101,6 @@ class PlatformSDK {
           if (onRewarded) onRewarded();
         }
       } catch (e) {
-        console.warn('Ошибка показа рекламы Пикабу:', e);
         if (onError) onError(e);
       } finally {
         if (onClose) onClose();
@@ -97,7 +108,26 @@ class PlatformSDK {
       return;
     }
 
-    // Вариант В: Если рекламный SDK площадки недоступен — награду не выдаём
+    // Вариант В: Игры ВКонтакте (VK Bridge)
+    if (this.platform === 'VK' && this.vkBridge) {
+      try {
+        if (onOpen) onOpen();
+        const res = await this.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
+        if (res && res.result) {
+          if (onRewarded) onRewarded();
+        } else if (onError) {
+          onError('NO_AD');
+        }
+      } catch (e) {
+        console.warn('Ошибка показа рекламы ВК:', e);
+        if (onError) onError(e);
+      } finally {
+        if (onClose) onClose();
+      }
+      return;
+    }
+
+    // Вариант Г: Если рекламный SDK площадки недоступен — награду не выдаём
     console.log('[SDK] Рекламный ролик сейчас недоступен');
     if (onError) onError('NO_SDK');
     if (onClose) onClose();
